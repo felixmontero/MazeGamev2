@@ -62,7 +62,7 @@ export default function StartScreen({ onStart }) {
                             className={mode === 'predefined' ? 'active' : ''}
                             onClick={() => setMode('predefined')}
                         >
-                            Mapes Creados
+                            Mapes creats
                         </button>
                         <button
                             className={mode === 'random' ? 'active' : ''}
@@ -110,13 +110,13 @@ export default function StartScreen({ onStart }) {
                         <span className="btn-play-text">⚔️ Jugar</span>
                     </button>
                     <button className="btn-ranking" onClick={handleShowRanking}>
-                        🏆 Rànking
+                        🏆 Rànquing
                     </button>
                 </div>
 
                 {showRanking && (
                     <div className="ranking-table-wrapper" style={{ marginTop: '1.5rem' }}>
-                        <h3 className="ranking-table-title">🏆 Rànking — {currentMapLabel}</h3>
+                        <h3 className="ranking-table-title">🏆 Rànquing — {currentMapLabel}</h3>
                         {rankingLoading ? (
                             <p style={{ color: 'var(--text-muted)' }}>Carregant...</p>
                         ) : ranking && ranking.length > 0 ? (

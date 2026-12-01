@@ -69,7 +69,7 @@ export default function WinScreen({ elapsedTime, mapKey, mapLabel, onRestart }) 
                     </form>
                 ) : (
                     <div className="ranking-table-wrapper">
-                        <h3 className="ranking-table-title">🏆 Rànking — {mapLabel}</h3>
+                        <h3 className="ranking-table-title">🏆 Rànquing — {mapLabel}</h3>
                         {ranking && ranking.length > 0 ? (
                             <table className="ranking-table">
                                 <thead>
