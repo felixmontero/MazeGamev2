@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { addScore, getRanking } from '../game/rankingService.js';
 
 function formatTime(ms) {
@@ -15,17 +15,43 @@ export default function WinScreen({ elapsedTime, mapKey, mapLabel, onRestart }) 
     const [ranking, setRanking] = useState(null);
     const [submitted, setSubmitted] = useState(false);
     const [loading, setLoading] = useState(false);
+    const [savingError, setSavingError] = useState(false);
+    const [rankingLoading, setRankingLoading] = useState(false);
+    const [rankingError, setRankingError] = useState(false);
+    const submitting = useRef(false);
+
+    async function loadRanking() {
+        setRankingLoading(true);
+        setRankingError(false);
+        try {
+            setRanking(await getRanking(mapKey));
+        } catch (error) {
+            console.error('Error fetching ranking:', error);
+            setRankingError(true);
+        } finally {
+            setRankingLoading(false);
+        }
+    }
 
     async function handleSubmit(e) {
         e.preventDefault();
-        if (!playerName.trim() || submitted) return;
+        if (!playerName.trim() || submitted || submitting.current) return;
 
+        submitting.current = true;
         setLoading(true);
-        await addScore(mapKey, playerName.trim(), elapsedTime);
-        const scores = await getRanking(mapKey);
-        setRanking(scores);
-        setSubmitted(true);
-        setLoading(false);
+        setSavingError(false);
+        try {
+            await addScore(mapKey, playerName.trim(), elapsedTime);
+            // A successful submission is final even if fetching the ranking fails.
+            setSubmitted(true);
+            await loadRanking();
+        } catch (error) {
+            console.error('Error adding score:', error);
+            setSavingError(true);
+        } finally {
+            setLoading(false);
+            submitting.current = false;
+        }
     }
 
     return (
@@ -61,16 +87,31 @@ export default function WinScreen({ elapsedTime, mapKey, mapLabel, onRestart }) 
                                 value={playerName}
                                 onChange={(e) => setPlayerName(e.target.value)}
                                 autoFocus
+                                disabled={loading}
                             />
                             <button type="submit" disabled={!playerName.trim() || loading}>
                                 {loading ? '...' : '📤 Enviar'}
                             </button>
                         </div>
+                        {savingError && (
+                            <p role="alert" style={{ color: 'var(--text-muted)' }}>
+                                No s'ha pogut desar la puntuació. Torna-ho a intentar.
+                            </p>
+                        )}
                     </form>
                 ) : (
                     <div className="ranking-table-wrapper">
                         <h3 className="ranking-table-title">🏆 Rànking — {mapLabel}</h3>
-                        {ranking && ranking.length > 0 ? (
+                        {rankingLoading ? (
+                            <p style={{ color: 'var(--text-muted)' }}>Carregant...</p>
+                        ) : rankingError ? (
+                            <>
+                                <p role="alert" style={{ color: 'var(--text-muted)' }}>
+                                    Puntuació desada! No s'ha pogut carregar el rànking.
+                                </p>
+                                <button className="btn-ranking" onClick={loadRanking}>Tornar a carregar</button>
+                            </>
+                        ) : ranking && ranking.length > 0 ? (
                             <table className="ranking-table">
                                 <thead>
                                     <tr>

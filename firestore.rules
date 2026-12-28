@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Public, read-only top-five lists and append-only scores for playable maps.
+    // These rules validate the payload, not the result of a client-side game.
+    function playableMap(mapKey) {
+      return mapKey in [
+        'map_1', 'map_2',
+        'random_5x5', 'random_6x6', 'random_7x7', 'random_8x8',
+        'random_9x9', 'random_10x10', 'random_11x11', 'random_12x12',
+        'random_13x13', 'random_14x14', 'random_15x15', 'random_16x16',
+        'random_17x17', 'random_18x18', 'random_19x19', 'random_20x20'
+      ];
+    }
+
+    function validScore() {
+      let score = request.resource.data;
+      return score.keys().hasAll(['name', 'time', 'createdAt'])
+        && score.keys().hasOnly(['name', 'time', 'createdAt'])
+        && score.name is string
+        && score.name.size() > 0
+        && score.name.size() <= 20
+        && score.name.matches('.*[^[:space:]].*')
+        && score.time is int
+        && score.time > 0
+        && score.time <= 86400000
+        && score.createdAt == request.time;
+    }
+
+    match /rankings/{mapKey}/scores/{scoreId} {
+      allow list: if playableMap(mapKey)
+        && request.query.limit <= 5;
+      allow create: if playableMap(mapKey) && validScore();
+      // No individual document reads, updates or deletes by clients.
+    }
+    // Everything not explicitly permitted above is denied by default.
+  }
+}
