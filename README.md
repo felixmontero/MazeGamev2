@@ -39,3 +39,39 @@ Hi! Welcome to **MazeGame v2**. This project is a JavaScript version (built with
 4. Run `npm run dev` to start the Vite server.
 5. Open the provided URL in your browser (usually `http://localhost:5173/`).
 6. Click "Jugar" (Play) and find the exit!
+
+---
+
+## Firebase ranking / Rànking
+
+The public ranking stores names, elapsed milliseconds and a server timestamp at
+`rankings/{mapKey}/scores/{scoreId}`. The checked-in `firestore.rules` permits
+only bounded (at most five results per query) ranking queries and well-formed
+new scores for the two fixed maps and square random maps of size 5–20. Existing
+scores cannot be edited or deleted by players; unrelated paths are denied by default.
+The maximum accepted duration is 24 hours. No migration or deletion is needed.
+
+This is a low-friction **public demo** ranking. Rules do not prove that a
+client actually finished the maze, and do not rate-limit a public client.
+Do not store sensitive information in score documents. For a competitive
+ranking, add a trusted server to verify runs, authenticate players and enforce
+rate limits (and consider Firebase App Check).
+
+### Test locally (no production access)
+Use Node 20+ and Java 21+, then run:
+
+    npm ci
+    npm run test:rules
+    npm run build
+
+The rules tests use a local Firestore emulator and a synthetic demo project.
+Deploy only after the tests pass. Confirm the production project ID matches
+`VITE_FIREBASE_PROJECT_ID` in the hosting configuration. To apply:
+
+    npx firebase-tools@15.0.0 login
+    npx firebase-tools@15.0.0 deploy --only firestore:rules --project maze-game-ranking
+
+Alternatively, review and publish the exact contents of `firestore.rules` in
+Firebase Console → Firestore Database → Rules. If existing production rules
+cover other collections, preserve and review those before replacing the ruleset.
+Never extend the catch-all public Test Mode expiration.

@@ -5,7 +5,7 @@ import {
     query,
     orderBy,
     limit,
-    getDocs,
+    getDocsFromServer,
     serverTimestamp
 } from 'firebase/firestore';
 
@@ -15,18 +15,13 @@ import {
  * @returns {Promise<Array<{name: string, time: number}>>}
  */
 export async function getRanking(mapKey) {
-    try {
-        const scoresRef = collection(db, 'rankings', mapKey, 'scores');
-        const q = query(scoresRef, orderBy('time', 'asc'), limit(5));
-        const snapshot = await getDocs(q);
-        return snapshot.docs.map(doc => ({
-            id: doc.id,
-            ...doc.data()
-        }));
-    } catch (err) {
-        console.error('Error fetching ranking:', err);
-        return [];
-    }
+    const scoresRef = collection(db, 'rankings', mapKey, 'scores');
+    const q = query(scoresRef, orderBy('time', 'asc'), limit(5));
+    const snapshot = await getDocsFromServer(q);
+    return snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+    }));
 }
 
 /**
@@ -36,16 +31,18 @@ export async function getRanking(mapKey) {
  * @param {number} timeMs - elapsed time in milliseconds
  */
 export async function addScore(mapKey, name, timeMs) {
-    try {
-        const scoresRef = collection(db, 'rankings', mapKey, 'scores');
-        await addDoc(scoresRef, {
-            name: name.trim(),
-            time: timeMs,
-            createdAt: serverTimestamp()
-        });
-    } catch (err) {
-        console.error('Error adding score:', err);
+    const trimmedName = name.trim();
+    if (!trimmedName || trimmedName.length > 20 ||
+        !Number.isInteger(timeMs) || timeMs <= 0 || timeMs > 86400000) {
+        throw new Error('Invalid ranking score');
     }
+
+    const scoresRef = collection(db, 'rankings', mapKey, 'scores');
+    await addDoc(scoresRef, {
+        name: trimmedName,
+        time: timeMs,
+        createdAt: serverTimestamp()
+    });
 }
 
 /**

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { MAZES } from '../game/mazeData.js';
 import { getRanking, getMapKey } from '../game/rankingService.js';
 
@@ -18,6 +18,8 @@ export default function StartScreen({ onStart }) {
     const [showRanking, setShowRanking] = useState(false);
     const [ranking, setRanking] = useState(null);
     const [rankingLoading, setRankingLoading] = useState(false);
+    const [rankingError, setRankingError] = useState(false);
+    const rankingRequest = useRef(0);
 
     const currentMapKey = mode === 'random'
         ? getMapKey({ mode: 'random', size: randomSize })
@@ -32,17 +34,29 @@ export default function StartScreen({ onStart }) {
     };
 
     async function handleShowRanking() {
+        const requestId = ++rankingRequest.current;
         setShowRanking(true);
         setRankingLoading(true);
-        const scores = await getRanking(currentMapKey);
-        setRanking(scores);
-        setRankingLoading(false);
+        setRankingError(false);
+        setRanking(null);
+        try {
+            const scores = await getRanking(currentMapKey);
+            if (requestId === rankingRequest.current) setRanking(scores);
+        } catch (error) {
+            console.error('Error fetching ranking:', error);
+            if (requestId === rankingRequest.current) setRankingError(true);
+        } finally {
+            if (requestId === rankingRequest.current) setRankingLoading(false);
+        }
     }
 
     // Reset ranking modal when map selection changes
     useEffect(() => {
         setShowRanking(false);
         setRanking(null);
+        setRankingError(false);
+        setRankingLoading(false);
+        return () => { rankingRequest.current++; };
     }, [mode, selectedMap, randomSize]);
 
     return (
@@ -109,7 +123,7 @@ export default function StartScreen({ onStart }) {
                     <button className="btn-play" onClick={handlePlay}>
                         <span className="btn-play-text">⚔️ Jugar</span>
                     </button>
-                    <button className="btn-ranking" onClick={handleShowRanking}>
+                    <button className="btn-ranking" onClick={handleShowRanking} disabled={rankingLoading}>
                         🏆 Rànking
                     </button>
                 </div>
@@ -119,6 +133,10 @@ export default function StartScreen({ onStart }) {
                         <h3 className="ranking-table-title">🏆 Rànking — {currentMapLabel}</h3>
                         {rankingLoading ? (
                             <p style={{ color: 'var(--text-muted)' }}>Carregant...</p>
+                        ) : rankingError ? (
+                            <p role="alert" style={{ color: 'var(--text-muted)' }}>
+                                No s'ha pogut carregar el rànking. Torna-ho a intentar.
+                            </p>
                         ) : ranking && ranking.length > 0 ? (
                             <table className="ranking-table">
                                 <thead>
